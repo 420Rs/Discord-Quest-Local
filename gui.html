@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quest Deck</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #131313;
+      --surface-low: #1c1b1b;
+      --surface: #201f1f;
+      --surface-high: #2a2a2a;
+      --line: #343238;
+      --line-soft: #29282c;
+      --text: #e5e2e1;
+      --muted: #9b969f;
+      --faint: #706c75;
+      --violet: #8b5cf6;
+      --violet-light: #d0bcff;
+      --green: #44d492;
+      --amber: #ffb869;
+      --red: #ff7f77;
+      --radius: 12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+    .shell { display: grid; grid-template-columns: 220px minmax(620px, 1fr) 310px; height: 100vh; }
+    .sidebar { background: var(--surface-low); border-right: 1px solid var(--line); padding: 22px 16px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 34px; animation: qd-enter .52s cubic-bezier(.16,1,.3,1) both; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: var(--surface-high); border: 1px solid #514267; color: var(--violet-light); font-weight: 800; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .brand small { color: var(--muted); font: 11px/1.4 ui-monospace, Consolas, monospace; }
+    .nav { display: grid; gap: 6px; }
+    .nav button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 0; border-right: 2px solid transparent; border-radius: 7px 0 0 7px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; transition: color .2s, background .2s, transform .35s cubic-bezier(.16,1,.3,1); animation: qd-enter .48s cubic-bezier(.16,1,.3,1) both; }
+    .nav button:nth-child(2) { animation-delay: 35ms; }
+    .nav button:nth-child(3) { animation-delay: 70ms; }
+    .nav button:hover { transform: translateX(3px); color: var(--text); }
+    .nav button.active { color: var(--violet-light); background: #27222f; border-right-color: var(--violet); }
+    .nav-icon { width: 20px; text-align: center; font: 600 12px ui-monospace, Consolas, monospace; }
+    .local-badge { margin-top: auto; border-top: 1px solid var(--line); padding-top: 18px; }
+    .local-badge div { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px dashed var(--line); border-radius: 8px; color: var(--faint); font: 600 10px ui-monospace, Consolas, monospace; letter-spacing: .14em; }
+    .workspace { min-width: 0; display: grid; grid-template-rows: 64px 1fr; }
+    .topbar { background: var(--surface-low); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 22px; animation: qd-enter .52s .04s cubic-bezier(.16,1,.3,1) both; }
+    .connection { display: flex; align-items: center; gap: 9px; color: var(--muted); font: 600 11px ui-monospace, Consolas, monospace; letter-spacing: .09em; text-transform: uppercase; }
+    .dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+    .dot.on { background: var(--green); box-shadow: 0 0 0 3px rgba(68, 212, 146, .1); }
+    .dot.on::after { content: ""; position: absolute; inset: -1px; border: 1px solid var(--green); border-radius: inherit; animation: qd-pulse-ring 2.2s ease-out infinite; }
+    .account { display: flex; align-items: center; gap: 12px; }
+    .orb { padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: var(--bg); font: 12px ui-monospace, Consolas, monospace; }
+    .orb b { color: var(--violet-light); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; background: var(--surface-high); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+    .account-copy { line-height: 1.25; }
+    .account-copy b { display: block; font-size: 13px; }
+    .account-copy small { color: var(--muted); font-size: 11px; }
+    .main { min-height: 0; padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .stat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-low); padding: 15px 16px; min-height: 94px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .42s cubic-bezier(.16,1,.3,1), border-color .2s; animation: qd-enter .55s cubic-bezier(.16,1,.3,1) both; }
+    .stat:nth-child(1) { animation-delay: 70ms; }
+    .stat:nth-child(2) { animation-delay: 105ms; }
+    .stat:nth-child(3) { animation-delay: 140ms; }
+    .stat:hover { transform: translateY(-2px); border-color: #4b4650; }
+    .stat-label { display: flex; justify-content: space-between; color: var(--muted); font: 600 10px ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .stat-value { font-size: 27px; line-height: 1; font-weight: 650; letter-spacing: -.03em; }
+    .stat-value small { color: var(--muted); font: 12px ui-monospace, Consolas, monospace; }
+    .bar { height: 6px; overflow: hidden; background: var(--line); border-radius: 2px; }
+    .bar > span { display: block; height: 100%; width: 0; background: var(--violet); transition: width .55s cubic-bezier(.16,1,.3,1); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; animation: qd-enter .55s .16s cubic-bezier(.16,1,.3,1) both; }
+    .tools-left, .tools-right { display: flex; align-items: center; gap: 10px; }
+    .search { width: min(260px, 30vw); padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-low); color: var(--text); transition: width .42s cubic-bezier(.16,1,.3,1), border-color .2s, background .2s; }
+    .search:focus { width: min(292px, 34vw); border-color: #5d4981; background: var(--surface); }
+    .search::placeholder { color: var(--faint); }
+    .filters { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-low); }
+    .filter { border: 0; border-radius: 6px; padding: 6px 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .filter.active { background: var(--surface-high); color: var(--text); box-shadow: inset 0 0 0 1px #4a4650; }
+    .check-label { display: flex; gap: 7px; align-items: center; color: var(--muted); cursor: pointer; font: 600 10px ui-monospace, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+    input[type="checkbox"] { accent-color: var(--violet); width: 15px; height: 15px; }
+    .btn { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-low); padding: 8px 12px; cursor: pointer; font: 650 11px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; transition: background .2s, border-color .2s, transform .3s cubic-bezier(.16,1,.3,1); }
+    .btn:hover:not(:disabled) { background: var(--surface-high); }
+    .btn:active:not(:disabled) { transform: scale(.97); }
+    .btn.primary { position: relative; display: inline-flex; align-items: center; gap: 7px; overflow: hidden; background: var(--violet); border-color: var(--violet); color: white; }
+    .btn.primary::after { content: ""; position: absolute; inset: -30% auto -30% -45%; width: 28%; transform: skewX(-18deg); background: rgba(255,255,255,.28); transition: left .58s cubic-bezier(.16,1,.3,1); }
+    .btn.primary:hover:not(:disabled)::after { left: 120%; }
+    .run-icon { display: inline-block; transition: transform .42s cubic-bezier(.16,1,.3,1); }
+    .btn.primary:hover:not(:disabled) .run-icon { transform: translateX(3px) scale(1.08); }
+    .btn.primary:hover:not(:disabled) { background: #9b73f7; }
+    .btn.danger { color: var(--red); border-color: #5b3737; }
+    .btn.danger:hover:not(:disabled) { animation: qd-shake .34s ease-in-out; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .quest-card { position: relative; min-height: 0; flex: 1; display: grid; grid-template-rows: 38px 1fr; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-low); overflow: hidden; animation: qd-enter .58s .2s cubic-bezier(.16,1,.3,1) both; }
+    body.is-running .quest-card::after { content: ""; position: absolute; z-index: 2; top: 0; left: 0; width: 22%; height: 1px; background: var(--violet-light); opacity: .65; animation: qd-scan 1.8s ease-in-out infinite; }
+    .quest-head, .quest-row { display: grid; grid-template-columns: 34px minmax(190px, 1fr) 116px minmax(135px, 190px) 102px 82px; gap: 8px; align-items: center; }
+    .quest-head { padding: 0 14px; border-bottom: 1px solid var(--line); color: var(--muted); font: 600 9px ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .quest-list { min-height: 0; overflow-y: auto; }
+    .quest-row { min-height: 62px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); transition: background .15s, transform .36s cubic-bezier(.16,1,.3,1); animation: qd-row-in .42s calc(var(--row, 0) * 34ms) cubic-bezier(.16,1,.3,1) both; }
+    .quest-row:hover { background: #252425; transform: translateX(2px); }
+    .quest-name { min-width: 0; display: flex; align-items: center; gap: 10px; }
+    .game-icon { width: 34px; height: 34px; border-radius: 7px; display: grid; place-items: center; border: 1px solid var(--line); background: #28242f; color: var(--violet-light); font: 700 11px ui-monospace, Consolas, monospace; flex: 0 0 auto; transition: transform .42s cubic-bezier(.16,1,.3,1); }
+    .quest-row:hover .game-icon { transform: scale(1.06) rotate(-2deg); }
+    .quest-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .quest-name small, .task { color: var(--muted); font: 11px ui-monospace, Consolas, monospace; }
+    .progress-copy { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--faint); font: 10px ui-monospace, Consolas, monospace; }
+    .reward { text-align: right; font: 12px ui-monospace, Consolas, monospace; }
+    .reward span { color: var(--faint); }
+    .status { justify-self: end; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: var(--bg); font: 600 9px ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .status.ready, .status.running { color: var(--violet-light); border-color: #5d4981; }
+    .status.running { animation: qd-live-pulse 1.35s ease-in-out infinite; }
+    .status.claimed, .status.completed { color: var(--green); border-color: #315b49; }
+    .status.failed { color: var(--red); border-color: #673c3a; }
+    .status.stopped { color: var(--amber); border-color: #684d2d; }
+    .empty { height: 100%; display: grid; place-items: center; color: var(--faint); font: 12px ui-monospace, Consolas, monospace; }
+    .activity { min-width: 0; background: var(--surface-low); border-left: 1px solid var(--line); display: grid; grid-template-rows: 64px 1fr 60px; animation: qd-panel-in .58s .1s cubic-bezier(.16,1,.3,1) both; }
+    .activity-head { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); }
+    .activity-head h2 { margin: 0; font-size: 13px; letter-spacing: -.01em; }
+    .live { display: flex; align-items: center; gap: 7px; color: var(--green); font: 600 9px ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+    .logs { min-height: 0; padding: 13px 15px; overflow-y: auto; background: #171617; }
+    .log { margin-bottom: 9px; color: #aaa5ae; font: 11px/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; animation: qd-log-in .32s cubic-bezier(.16,1,.3,1) both; }
+    .log time { color: #5e5963; }
+    .log.info b { color: var(--violet-light); }
+    .log.error { color: var(--red); }
+    .log.warn { color: var(--amber); }
+    .activity-actions { display: flex; align-items: center; padding: 0 15px; border-top: 1px solid var(--line); }
+    .activity-actions .btn { width: 100%; }
+    .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, .68); animation: qd-fade-in .18s ease-out both; }
+    .modal.hidden { display: none; }
+    .dialog { width: min(400px, 100%); border: 1px solid #454248; border-radius: var(--radius); background: var(--surface); animation: qd-dialog-in .48s cubic-bezier(.16,1,.3,1) both; }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 17px 18px; border-bottom: 1px solid var(--line); }
+    .dialog h2 { margin: 0; font-size: 16px; }
+    .close { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 20px; transition: color .2s, transform .45s cubic-bezier(.16,1,.3,1); }
+    .close:hover { color: var(--text); transform: rotate(90deg) scale(1.08); }
+    .dialog-body { padding: 18px; }
+    .field-label { display: block; margin-bottom: 8px; color: var(--muted); font: 600 10px ui-monospace, Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .token-input { width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 12px ui-monospace, Consolas, monospace; }
+    .memory-note { margin: 8px 0 0; color: var(--faint); font-size: 11px; }
+    .modal-error { min-height: 18px; margin-top: 10px; color: var(--red); font-size: 11px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 12px; }
+    .toast { position: fixed; left: 50%; bottom: 22px; z-index: 70; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-high); color: var(--text); font-size: 12px; transition: .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    @keyframes qd-enter { from { opacity: 0; filter: blur(7px); transform: translateY(8px) scale(.99); } to { opacity: 1; filter: blur(0); transform: none; } }
+    @keyframes qd-row-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+    @keyframes qd-panel-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+    @keyframes qd-dialog-in { from { opacity: 0; filter: blur(8px); transform: translateY(8px) scale(.98); } to { opacity: 1; filter: blur(0); transform: none; } }
+    @keyframes qd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes qd-log-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    @keyframes qd-live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.96); } }
+    @keyframes qd-pulse-ring { 0% { opacity: .55; transform: scale(1); } 55%, 100% { opacity: 0; transform: scale(2.2); } }
+    @keyframes qd-scan { from { transform: translateX(-110%); } to { transform: translateX(560%); } }
+    @keyframes qd-shake { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px) rotate(-.4deg); } 70% { transform: translateX(2px) rotate(.4deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #39363e; border-radius: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    @media (max-width: 1180px) {
+      .shell { grid-template-columns: 76px minmax(600px, 1fr) 280px; }
+      .brand-copy, .nav-label { display: none; }
+      .sidebar { padding-inline: 10px; }
+      .brand { padding-inline: 8px; justify-content: center; }
+      .nav button { justify-content: center; border-radius: 7px; border-right: 0; }
+      .local-badge span:last-child { display: none; }
+      .local-badge div { justify-content: center; }
+    }
+    @media (max-width: 900px) {
+      html, body { overflow: auto; }
+      .shell { grid-template-columns: 1fr; min-height: 100vh; height: auto; }
+      .sidebar { display: none; }
+      .workspace { min-height: 760px; }
+      .activity { min-height: 300px; border-left: 0; border-top: 1px solid var(--line); }
+      .quest-head, .quest-row { grid-template-columns: 30px minmax(180px, 1fr) 90px 150px 78px; }
+      .quest-head > :nth-child(5), .quest-row > :nth-child(5) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">QD</div><div class="brand-copy"><h1>Quest Deck</h1><small>LOCAL UTILITY 1.1</small></div></div>
+      <nav class="nav" aria-label="Điều hướng">
+        <button class="active"><span class="nav-icon">▦</span><span class="nav-label">Dashboard</span></button>
+        <button id="navQuests"><span class="nav-icon">✓</span><span class="nav-label">Quests</span></button>
+        <button id="navActivity"><span class="nav-icon">≡</span><span class="nav-label">Activity</span></button>
+      </nav>
+      <div class="local-badge"><div><span>◆</span><span>LOCAL ONLY</span></div></div>
+    </aside>
+
+    <section class="workspace">
+      <header class="topbar">
+        <div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">Disconnected</span></div>
+        <div class="account">
+          <div class="orb">Orbs: <b id="orbBalance">—</b></div>
+          <div class="avatar" id="avatar">?</div>
+          <div class="account-copy"><b id="accountName">No account</b><small id="accountUser">Token stays in memory</small></div>
+          <button class="btn" id="connectTop">Connect</button>
+          <button class="btn" id="disconnectBtn" hidden>Disconnect</button>
+        </div>
+      </header>
+
+      <main class="main">
+        <section class="stats" aria-label="Tổng quan">
+          <article class="stat"><div class="stat-label"><span>Available Quests</span><span>□</span></div><div class="stat-value" id="questCount">0</div></article>
+          <article class="stat"><div class="stat-label"><span>Potential Rewards</span><span>◇</span></div><div class="stat-value"><span id="rewardTotal">0</span> <small>Orbs</small></div></article>
+          <article class="stat"><div class="stat-label"><span>Session Progress</span><span id="progressLabel">0%</span></div><div class="bar"><span id="sessionBar"></span></div></article>
+        </section>
+
+        <section class="toolbar">
+          <div class="tools-left">
+            <input class="search" id="search" type="search" placeholder="Search quests…" autocomplete="off">
+            <div class="filters" role="group" aria-label="Lọc quest">
+              <button class="filter active" data-filter="all">All</button>
+              <button class="filter" data-filter="play">Play</button>
+              <button class="filter" data-filter="video">Video</button>
+            </div>
+          </div>
+          <div class="tools-right">
+            <label class="check-label"><input id="selectAll" type="checkbox">Select all</label>
+            <button class="btn primary" id="runBtn" disabled><span class="run-icon">▶</span><span>Run selected</span></button>
+          </div>
+        </section>
+
+        <section class="quest-card" id="questCard">
+          <div class="quest-head"><span></span><span>Quest name</span><span>Type</span><span>Progress</span><span style="text-align:right">Reward</span><span style="text-align:right">Status</span></div>
+          <div class="quest-list" id="questList"><div class="empty">Connect để tải Quest</div></div>
+        </section>
+      </main>
+    </section>
+
+    <aside class="activity" id="activityPanel">
+      <div class="activity-head"><h2>Live Activity</h2><div class="live"><span class="dot on"></span>LOCAL</div></div>
+      <div class="logs" id="logs"><div class="log info"><time>--:--:--</time> <b>Quest Deck ready.</b><br>Token is never written to disk.</div></div>
+      <div class="activity-actions"><button class="btn danger" id="stopBtn" disabled>■ Stop current run</button></div>
+    </aside>
+  </div>
+
+  <div class="modal" id="tokenModal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <form class="dialog" id="connectForm">
+      <div class="dialog-head"><h2 id="dialogTitle">Connect to Discord</h2><button class="close" id="closeModal" type="button" aria-label="Đóng">×</button></div>
+      <div class="dialog-body">
+        <label class="field-label" for="tokenInput">Token password</label>
+        <input class="token-input" id="tokenInput" type="password" placeholder="Enter Discord token…" autocomplete="off" spellcheck="false">
+        <p class="memory-note">◉ Stored in process memory only. Never written to disk.</p>
+        <div class="modal-error" id="modalError"></div>
+        <div class="dialog-actions"><button class="btn" id="cancelConnect" type="button">Cancel</button><button class="btn primary" id="connectBtn" type="submit">Connect</button></div>
+      </div>
+    </form>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APP_KEY = '%%APP_KEY%%';
+    const $ = id => document.getElementById(id);
+    const state = { connected: false, running: false, user: null, quests: [], selected: new Set(), filter: 'all', query: '' };
+    const refs = {
+      modal: $('tokenModal'), token: $('tokenInput'), modalError: $('modalError'), connectBtn: $('connectBtn'),
+      list: $('questList'), logs: $('logs'), run: $('runBtn'), stop: $('stopBtn'), all: $('selectAll')
+    };
+
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
+    const taskLabel = task => task === 'PLAY_ON_DESKTOP' ? 'Play' : task?.includes('VIDEO') ? 'Video' : task || 'Unknown';
+    const rewardNumber = reward => Number(String(reward).replace(/[^0-9]/g, '')) || 0;
+    const initials = name => String(name || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+    const clock = value => new Date(value || Date.now()).toLocaleTimeString('vi-VN', { hour12: false });
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', 'X-App-Key': APP_KEY, ...(options.headers || {}) }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function toast(message) {
+      const node = $('toast');
+      node.textContent = message;
+      node.classList.add('show');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => node.classList.remove('show'), 2200);
+    }
+
+    function log(message, level = 'info', time) {
+      const item = document.createElement('div');
+      item.className = `log ${level}`;
+      item.innerHTML = `<time>${escapeHtml(clock(time))}</time> ${escapeHtml(message)}`;
+      refs.logs.appendChild(item);
+      while (refs.logs.children.length > 200) refs.logs.firstChild.remove();
+      refs.logs.scrollTop = refs.logs.scrollHeight;
+    }
+
+    function openModal() {
+      refs.modal.classList.remove('hidden');
+      refs.modalError.textContent = '';
+      setTimeout(() => refs.token.focus(), 50);
+    }
+
+    function closeModal() {
+      if (!state.connected) return toast('Connect an account first');
+      refs.modal.classList.add('hidden');
+      refs.token.value = '';
+    }
+
+    function applyState(data) {
+      state.connected = Boolean(data.connected);
+      state.running = Boolean(data.running);
+      state.user = data.user || null;
+      state.quests = data.quests || [];
+      state.selected = new Set(state.quests.filter(q => q.supported && !['claimed', 'completed'].includes(q.state)).map(q => q.id));
+      render();
+    }
+
+    function renderHeader() {
+      $('connectionDot').classList.toggle('on', state.connected);
+      $('connectionText').textContent = state.connected ? (state.running ? 'Running' : 'Connected') : 'Disconnected';
+      $('orbBalance').textContent = state.user?.orbs == null ? '—' : Number(state.user.orbs).toLocaleString();
+      $('accountName').textContent = state.user?.name || 'No account';
+      $('accountUser').textContent = state.user ? `@${state.user.username}` : 'Token stays in memory';
+      $('connectTop').hidden = state.connected;
+      $('disconnectBtn').hidden = !state.connected;
+      const avatar = $('avatar');
+      avatar.replaceChildren();
+      if (state.user?.avatar) {
+        const image = document.createElement('img');
+        image.src = state.user.avatar;
+        image.alt = '';
+        image.className = 'avatar';
+        image.onerror = () => { avatar.textContent = initials(state.user.name); };
+        avatar.appendChild(image);
+      } else avatar.textContent = initials(state.user?.name);
+    }
+
+    function visibleQuests() {
+      return state.quests.filter(quest => {
+        const type = taskLabel(quest.task).toLowerCase();
+        const filterOk = state.filter === 'all' || type === state.filter;
+        const queryOk = !state.query || quest.name.toLowerCase().includes(state.query) || type.includes(state.query);
+        return filterOk && queryOk;
+      });
+    }
+
+    function renderStats() {
+      const claimed = state.quests.filter(q => ['claimed', 'completed'].includes(q.state)).length;
+      const pct = state.quests.length ? Math.round(claimed / state.quests.length * 100) : 0;
+      $('questCount').textContent = state.quests.length;
+      $('rewardTotal').textContent = state.quests.reduce((sum, q) => sum + rewardNumber(q.reward), 0).toLocaleString();
+      $('progressLabel').textContent = `${pct}%`;
+      $('sessionBar').style.width = `${pct}%`;
+    }
+
+    function renderQuests() {
+      const quests = visibleQuests();
+      if (!quests.length) {
+        refs.list.innerHTML = `<div class="empty">${state.connected ? 'Không có Quest phù hợp' : 'Connect để tải Quest'}</div>`;
+      } else {
+        refs.list.innerHTML = quests.map((quest, index) => {
+          const done = ['claimed', 'completed'].includes(quest.state);
+          const progress = done ? quest.target : quest.progress;
+          const pct = quest.target ? Math.min(100, Math.round(progress / quest.target * 100)) : 0;
+          return `<div class="quest-row" data-id="${escapeHtml(quest.id)}" style="--row:${index}">
+            <input class="quest-check" type="checkbox" aria-label="Chọn ${escapeHtml(quest.name)}" ${!done && state.selected.has(quest.id) ? 'checked' : ''} ${done || !quest.supported || state.running ? 'disabled' : ''}>
+            <div class="quest-name"><div class="game-icon">${escapeHtml(initials(quest.name))}</div><div><b>${escapeHtml(quest.name)}</b><small>${quest.supported ? 'Supported' : 'Unsupported task'}</small></div></div>
+            <div class="task">${escapeHtml(taskLabel(quest.task))}</div>
+            <div><div class="progress-copy"><span>${progress.toLocaleString()}</span><span>${quest.target.toLocaleString()}s</span></div><div class="bar"><span style="width:${pct}%"></span></div></div>
+            <div class="reward">${escapeHtml(quest.reward).replace(/\s+(Orbs)$/i, ' <span>$1</span>')}</div>
+            <div class="status ${escapeHtml(quest.state)}">${escapeHtml(quest.state)}</div>
+          </div>`;
+        }).join('');
+      }
+      refs.list.querySelectorAll('.quest-check').forEach(box => box.addEventListener('change', event => {
+        const id = event.target.closest('.quest-row').dataset.id;
+        event.target.checked ? state.selected.add(id) : state.selected.delete(id);
+        renderControls();
+      }));
+      renderControls();
+    }
+
+    function renderControls() {
+      const selectable = visibleQuests().filter(q => q.supported && !['claimed', 'completed'].includes(q.state));
+      refs.all.checked = Boolean(selectable.length) && selectable.every(q => state.selected.has(q.id));
+      refs.all.indeterminate = selectable.some(q => state.selected.has(q.id)) && !refs.all.checked;
+      refs.all.disabled = !state.connected || state.running || !selectable.length;
+      refs.run.disabled = !state.connected || state.running || !selectable.some(q => state.selected.has(q.id));
+      refs.stop.disabled = !state.running;
+    }
+
+    function render() {
+      document.body.classList.toggle('is-running', state.running);
+      renderHeader();
+      renderStats();
+      renderQuests();
+      renderControls();
+    }
+
+    function mergeQuest(quest) {
+      const index = state.quests.findIndex(item => item.id === quest.id);
+      if (index >= 0) state.quests[index] = { ...state.quests[index], ...quest };
+      else state.quests.push(quest);
+      if (['claimed', 'completed'].includes(quest.state)) state.selected.delete(quest.id);
+    }
+
+    function handleEvent(event) {
+      if (event.type === 'log') log(event.message, event.level || 'info', event.time);
+      if (event.type === 'quest') {
+        mergeQuest(event.quest);
+        renderStats();
+        renderQuests();
+      }
+      if (event.type === 'run') {
+        if (event.state === 'started') log(`Started ${event.total} quest(s)`, 'info', event.time);
+        if (event.state === 'finished') log(`Finished with ${event.failures} failure(s)`, event.failures ? 'error' : 'info', event.time);
+        if (event.state === 'stopped') log('Run stopped by user', 'warn', event.time);
+      }
+    }
+
+    async function runSelected() {
+      state.running = true;
+      render();
+      try {
+        const response = await fetch('/api/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-App-Key': APP_KEY },
+          body: JSON.stringify({ ids: [...state.selected] })
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || `HTTP ${response.status}`);
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) if (line.trim()) handleEvent(JSON.parse(line));
+          if (done) break;
+        }
+      } catch (error) {
+        log(error.message, 'error');
+        toast('Run failed');
+      } finally {
+        state.running = false;
+        render();
+      }
+    }
+
+    $('connectForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const token = refs.token.value.trim();
+      if (!token) return refs.modalError.textContent = 'Token is required.';
+      refs.connectBtn.disabled = true;
+      refs.connectBtn.textContent = 'Connecting…';
+      refs.modalError.textContent = '';
+      try {
+        const data = await api('/api/connect', { method: 'POST', body: JSON.stringify({ token }) });
+        refs.token.value = '';
+        refs.modal.classList.add('hidden');
+        applyState(data);
+        log(`Connected as ${data.user.name}`);
+      } catch (error) {
+        refs.modalError.textContent = error.message;
+      } finally {
+        refs.connectBtn.disabled = false;
+        refs.connectBtn.textContent = 'Connect';
+      }
+    });
+
+    $('disconnectBtn').addEventListener('click', async () => {
+      await api('/api/disconnect', { method: 'POST' });
+      applyState({ connected: false });
+      log('Disconnected. Token removed from memory.', 'warn');
+      openModal();
+    });
+    $('connectTop').addEventListener('click', openModal);
+    $('closeModal').addEventListener('click', closeModal);
+    $('cancelConnect').addEventListener('click', closeModal);
+    refs.run.addEventListener('click', runSelected);
+    refs.stop.addEventListener('click', async () => { await api('/api/stop', { method: 'POST' }); toast('Stopping…'); });
+    refs.all.addEventListener('change', () => {
+      visibleQuests().filter(q => q.supported).forEach(q => refs.all.checked ? state.selected.add(q.id) : state.selected.delete(q.id));
+      renderQuests();
+    });
+    $('search').addEventListener('input', event => { state.query = event.target.value.trim().toLowerCase(); renderQuests(); });
+    document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('.filter').forEach(item => item.classList.remove('active'));
+      button.classList.add('active');
+      state.filter = button.dataset.filter;
+      renderQuests();
+    }));
+    $('navQuests').addEventListener('click', () => $('questCard').scrollIntoView({ behavior: 'smooth' }));
+    $('navActivity').addEventListener('click', () => $('activityPanel').scrollIntoView({ behavior: 'smooth' }));
+
+    api('/api/state').then(data => {
+      applyState(data);
+      if (!data.connected) openModal();
+      else refs.modal.classList.add('hidden');
+    }).catch(error => log(error.message, 'error'));
+  </script>
+</body>
+</html>

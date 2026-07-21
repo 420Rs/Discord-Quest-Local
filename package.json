@@ -1,0 +1,20 @@
+{
+  "name": "discord-quest-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build:exe": "node build-portable.mjs",
+    "gui": "node gui-server.mjs",
+    "start": "node quest-runner.mjs --list",
+    "run": "node quest-runner.mjs --run",
+    "test": "node quest-runner.mjs --self-test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.8",
+    "postject": "^1.0.0-alpha.6"
+  }
+}
